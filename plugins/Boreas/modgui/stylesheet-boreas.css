@@ -441,7 +441,10 @@
 }
 
 /* ============================ Audio jacks ============================
-   Re-centre vertically on the 356 px pedal; MOD's horizontal offsets stay.
-   Mono in / mono out, each jack 56 px tall: top = 356/2 - 56/2 = 150px. */
-.boreas-pedal{{{cns}}} .mod-pedal-input  { top: 150px; }
-.boreas-pedal{{{cns}}} .mod-pedal-output { top: 150px; }
+   Mono in / mono out, each jack 56 px tall: top = 356/2 - 56/2 = 150px.
+   Horizontally, MOD hangs them off the box edge (input left:-88px, output
+   right:-87px), but the jagged ice sits ~7-15 px inside the box at jack height
+   (see the outline in generate_ice.py), so pull each jack in to meet the ice.
+   mod-ui anchors cables to the jacks' rendered position, so cables follow. */
+.boreas-pedal{{{cns}}} .mod-pedal-input  { top: 150px; left: -78px; }
+.boreas-pedal{{{cns}}} .mod-pedal-output { top: 150px; right: -76px; }
