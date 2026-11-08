@@ -18,7 +18,6 @@
 
 # compiled native test binaries (sources stay tracked)
 tests/test_*
-!tests/test_*.cpp
 !tests/test_*.py
 !tests/test_*.cpp
 !tests/test_*.hpp

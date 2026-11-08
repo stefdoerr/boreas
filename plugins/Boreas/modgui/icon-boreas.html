@@ -1,10 +1,11 @@
-<div class="mod-pedal boreas-pedal{{{cns}}} mod-pedal-boreas mod-{{color}} {{color}}">
+<div class="mod-pedal boreas-pedal{{{cns}}} mod-no-shadow mod-pedal-boreas mod-{{color}} {{color}}">
 
     <!-- Ice: generated shards (ice/ice.svg, baked by generate_ice.py) clipped to
          the jagged outline and lit from behind by two drifting, colour-shifting
-         lamps. As the first child div it carries mod-no-shadow, which stops
-         mod-ui's rectangular pedal shadow; the drop shadow follows the outline. -->
-    <div class="ice-frame mod-no-shadow">
+         lamps. The root's mod-no-shadow stops mod-ui's rectangular pedal shadow
+         (pedals.css styles the first child of its own .mod-pedal wrapper, i.e.
+         this template's root); the drop shadow on .ice-frame follows the outline. -->
+    <div class="ice-frame">
         <div class="ice-clip">
             <div class="ice-lamp"></div>
             <div class="ice-lamp ice-lamp-b"></div>
@@ -38,24 +39,25 @@
 
     <!-- Controls: Freeze · Tone / Move · Mix, then the three ice keys.
          Each knob: a CSS-drawn face (ring + pointer from --v, which the script
-         sets from the port value) under a transparent mod-knob-image that
-         mod-ui's film widget drags. -->
+         sets from the port value; the inline --v is the port default, for where
+         no plugin JS runs, like mod-ui's drag-in preview) under a transparent
+         mod-knob-image that mod-ui's film widget drags. -->
     <div class="ice-body">
         <div class="ice-row">
             <div class="ice-sec">
                 <span class="ice-sec-title">Freeze</span>
                 <div class="ice-sec-knobs">
-                    <div class="mod-knob ice-knob" data-knob="speed">
+                    <div class="mod-knob ice-knob" data-knob="speed" style="--v:0.2">
                         <div class="ice-dial"><span class="ice-knob-face"><i></i></span>
                             <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="speed"></div></div>
                         <span class="mod-knob-title">SPEED</span>
                     </div>
-                    <div class="mod-knob ice-knob" data-knob="layer">
+                    <div class="mod-knob ice-knob" data-knob="layer" style="--v:1">
                         <div class="ice-dial"><span class="ice-knob-face"><i></i></span>
                             <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="layer"></div></div>
                         <span class="mod-knob-title">LAYER</span>
                     </div>
-                    <div class="mod-knob ice-knob" data-knob="gliss">
+                    <div class="mod-knob ice-knob" data-knob="gliss" style="--v:0">
                         <div class="ice-dial"><span class="ice-knob-face"><i></i></span>
                             <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="gliss"></div></div>
                         <span class="mod-knob-title">GLISS</span>
@@ -65,7 +67,7 @@
             <div class="ice-sec">
                 <span class="ice-sec-title">Tone</span>
                 <div class="ice-sec-knobs">
-                    <div class="mod-knob ice-knob" data-knob="tone">
+                    <div class="mod-knob ice-knob" data-knob="tone" style="--v:0.4">
                         <div class="ice-dial"><span class="ice-knob-face"><i></i></span>
                             <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="tone"></div></div>
                         <span class="mod-knob-title">TONE</span>
@@ -78,12 +80,12 @@
             <div class="ice-sec">
                 <span class="ice-sec-title">Move</span>
                 <div class="ice-sec-knobs">
-                    <div class="mod-knob ice-knob" data-knob="move_rate">
+                    <div class="mod-knob ice-knob" data-knob="move_rate" style="--v:0.3">
                         <div class="ice-dial"><span class="ice-knob-face"><i></i></span>
                             <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="move_rate"></div></div>
                         <span class="mod-knob-title">RATE</span>
                     </div>
-                    <div class="mod-knob ice-knob" data-knob="move_depth">
+                    <div class="mod-knob ice-knob" data-knob="move_depth" style="--v:0">
                         <div class="ice-dial"><span class="ice-knob-face"><i></i></span>
                             <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="move_depth"></div></div>
                         <span class="mod-knob-title">DEPTH</span>
@@ -93,12 +95,12 @@
             <div class="ice-sec">
                 <span class="ice-sec-title">Mix</span>
                 <div class="ice-sec-knobs">
-                    <div class="mod-knob ice-knob" data-knob="dry_vol">
+                    <div class="mod-knob ice-knob" data-knob="dry_vol" style="--v:0.5">
                         <div class="ice-dial"><span class="ice-knob-face"><i></i></span>
                             <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="dry_vol"></div></div>
                         <span class="mod-knob-title">DRY</span>
                     </div>
-                    <div class="mod-knob ice-knob" data-knob="effect_vol">
+                    <div class="mod-knob ice-knob" data-knob="effect_vol" style="--v:0.5">
                         <div class="ice-dial"><span class="ice-knob-face"><i></i></span>
                             <div class="mod-knob-image" mod-role="input-control-port" mod-port-symbol="effect_vol"></div></div>
                         <span class="mod-knob-title">EFFECT</span>

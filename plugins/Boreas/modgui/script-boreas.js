@@ -40,22 +40,29 @@ function (event, funcs) {
         var MIN_HOLD = 90;  // ms
         KEYS.forEach(function (sym) {
             var el = icon.find('.ice-key[data-port="' + sym + '"]'), downAt = 0, down = false;
+            // mod-ui fires no change event for values the script writes itself, so
+            // record them as the port state too -- otherwise a HOLD latched from
+            // MIDI and then clicked off here would stay lit.
+            function send(v) {
+                icon.data('ice-port')[sym] = v > 0.5;
+                paintKey(icon, sym);
+                funcs.set_port_value(sym, v);
+            }
             function release() {
                 if (!down) return;
                 down = false;
                 icon.data('ice-held')[sym] = false;
                 paintKey(icon, sym);
                 var held = Date.now() - downAt;
-                if (held < MIN_HOLD) setTimeout(function () { funcs.set_port_value(sym, 0); }, MIN_HOLD - held);
-                else funcs.set_port_value(sym, 0);
+                if (held < MIN_HOLD) setTimeout(function () { send(0); }, MIN_HOLD - held);
+                else send(0);
             }
             el.on('mousedown touchstart', function (e) {
                 e.preventDefault();
                 downAt = Date.now();
                 down = true;
                 icon.data('ice-held')[sym] = true;
-                paintKey(icon, sym);
-                funcs.set_port_value(sym, 1);
+                send(1);
             });
             el.on('mouseup mouseleave touchend touchcancel', release);
         });

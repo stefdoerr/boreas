@@ -65,10 +65,11 @@ def test_keys_carry_their_ports():
 
 
 def test_root_scoped_and_no_shadow():
+    # pedals.css: #pedalboard-dashboard > .mod-pedal > div:first-child:not(.mod-no-shadow)
+    # -- ".mod-pedal" there is mod-ui's own wrapper, so its first child is OUR root.
     root = re.search(r'<div class="([^"]*)"', html).group(1).split()
     assert "boreas-pedal{{{cns}}}" in root and "boreas-pedal" not in root, root
-    first_child = re.search(r'<div class="[^"]*"[^>]*>\s*(?:<!--.*?-->\s*)*<div class="([^"]*)"', html, re.DOTALL).group(1).split()
-    assert "mod-no-shadow" in first_child, f"first child div needs mod-no-shadow: {first_child}"
+    assert "mod-no-shadow" in root, f"root div needs mod-no-shadow: {root}"
 
 
 def test_no_old_class_names():
@@ -81,7 +82,8 @@ def test_styles_scoped_to_this_plugin_version():
         for part in sel.split(","):
             assert part.strip().startswith(SCOPE), f"unscoped selector: {part.strip()!r}"
     for name in re.findall(r"@(?:keyframes|property)\s+([\w-]+)", css):
-        assert name.lstrip("-").startswith("boreas"), f"global name without boreas prefix: {name}"
+        assert name.lstrip("-").startswith("boreas") and "__CNS__" in name, \
+            f"global name must be boreas-prefixed and carry {{{{{{cns}}}}}}: {name}"
 
 
 def test_fonts_beat_modui_important():
@@ -94,6 +96,41 @@ def test_fonts_beat_modui_important():
 def test_footswitch_z_index_pinned():
     zs = [body for sel, body in css_rules() if ".mod-footswitch" in sel and "z-index" in body]
     assert zs and "!important" in zs[-1], "set .mod-footswitch z-index with !important"
+
+
+def test_animations_compositor_only():
+    # Only transform and opacity animate: the compositor runs those without
+    # touching the main thread, so a board full of Boreas pedals stays cheap.
+    blocks = re.findall(r"@keyframes\s+[\w-]+\s*\{((?:[^{}]*\{[^{}]*\})*[^{}]*)\}", css)
+    assert blocks, "no keyframes found"
+    for b in blocks:
+        props = set(re.findall(r"([\w-]+)\s*:", re.sub(r"[\d.,%\s]+\{", "{", b)))
+        assert props <= {"transform", "opacity"}, f"animates {props - {'transform', 'opacity'}}"
+
+
+def test_knob_defaults_inline():
+    # Defaults written into the HTML so knobs read right where no plugin JS runs
+    # (mod-ui's drag-from-plugin-bar dummy icon); the script overrides them.
+    defaults = {"speed": .2, "layer": 1, "gliss": 0, "tone": .4, "move_rate": .3, "move_depth": 0,
+                "dry_vol": .5, "effect_vol": .5}
+    knobs = tags(r'class="(?:[^"]*\s)?ice-knob(?:\s[^"]*)?"')
+    assert len(knobs) == len(defaults), len(knobs)
+    for t in knobs:
+        m = re.search(r'--v:\s*([\d.]+)', attr(t, "style") or "")
+        assert m and float(m.group(1)) == defaults[attr(t, "data-knob")], t
+
+
+def test_knob_image_has_strip():
+    # Without a background-image strip mod-ui's film widget never initialises:
+    # knobs can't be dragged and clicks report "blocked by addressing".
+    bodies = [body for sel, body in css_rules() if sel.endswith(".mod-knob-image")]
+    assert any(re.search(r"background-image:\s*url\(", b) for b in bodies)
+
+
+def test_screenshot_has_alpha():
+    # RGBA, so the jagged outline sits on MOD's dark dialogs without a white frame.
+    png = open(os.path.join(MODGUI, "screenshot-boreas.png"), "rb").read(32)
+    assert png[:8] == b"\x89PNG\r\n\x1a\n" and png[25] == 6, f"PNG colour type {png[25]} (want 6 = RGBA)"
 
 
 def test_script_follows_ports():

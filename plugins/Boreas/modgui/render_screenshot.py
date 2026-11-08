@@ -8,8 +8,10 @@ Pipeline: resolve the Mustache tokens MOD-UI fills at runtime, point every
 audio/MIDI/CV port loops (the jacks sit outside the frame and are cropped
 away), then screenshot at WIDTH x HEIGHT. The page mirrors what mod-ui imposes
 (border-box, Cooper Hewitt forced with !important) so the shot shows what MOD
-shows. No plugin JS runs here, so the knob values are set to the port defaults
-by hand, and the light's animation is paused at its start for a stable shot.
+shows. Knob values come from the template's inline port defaults (no plugin JS
+runs here), the light's animation is paused at its start for a stable shot, and
+the PNG keeps its alpha so the jagged outline sits cleanly on MOD's dark
+dialogs.
 
 Run inside any Python env that has Playwright + Chromium:
     pip install playwright && playwright install chromium
@@ -45,9 +47,6 @@ SUBSTITUTIONS = {
     "{{instancename}}": "boreas-render",
 }
 
-# Knob port defaults (BoreasPlugin.cpp), shown as each knob's --v.
-KNOB_DEFAULTS = {"speed": .2, "layer": 1, "gliss": 0, "tone": .4,
-                 "move_rate": .3, "move_depth": 0, "dry_vol": .5, "effect_vol": .5}
 
 
 def local(text: str) -> str:
@@ -83,7 +82,6 @@ def main():
     with open(STYLE, "r", encoding="utf-8") as f: css       = f.read()
 
     css        = render_stylesheet(css)
-    knobs      = "".join(f'.ice-knob[data-knob="{k}"] {{ --v: {v}; }}' for k, v in KNOB_DEFAULTS.items())
     pedal_html = render_template(icon_html)
 
     page = f"""<!doctype html>
@@ -100,8 +98,7 @@ def main():
   /* mirror mod-ui: border-box page-wide, Cooper Hewitt forced on everything */
   * {{ box-sizing: border-box; font-family: "cooper hewitt", sans-serif !important; }}
 {css}
-  /* render only: knob values the plugin JS would set, light paused at its start */
-  {knobs}
+  /* render only: light paused at its start */
   *, *::before, *::after {{ animation-play-state: paused !important; transition: none !important; }}
 </style></head>
 <body><div class="pedal-host">{pedal_html}</div></body></html>"""
@@ -123,7 +120,7 @@ def main():
             tab.evaluate("() => document.fonts.ready.then(() => true)")
 
             tmp_out = os.path.join(tmp, "screenshot.png")
-            tab.screenshot(path=tmp_out, omit_background=False, full_page=False)
+            tab.screenshot(path=tmp_out, omit_background=True, full_page=False)
             browser.close()
 
         shutil.copyfile(tmp_out, OUT)

@@ -121,8 +121,8 @@ section.flow { break-before: auto; margin-top: 22px; }
 }
 .cover img {
     width: 120mm;
-    border-radius: 4mm;
-    box-shadow: 0 6mm 18mm rgba(0, 0, 0, 0.55);
+    /* the screenshot is RGBA with a jagged outline: shadow the shape, not the box */
+    filter: drop-shadow(0 4mm 8mm rgba(0, 0, 0, 0.55));
     margin-bottom: 16mm;
 }
 .cover .edition {
@@ -148,8 +148,7 @@ section.flow { break-before: auto; margin-top: 22px; }
 .pedal-map img {
     width: 100%;
     display: block;
-    border-radius: 3mm;
-    box-shadow: 0 2mm 6mm rgba(14, 21, 34, 0.35);
+    filter: drop-shadow(0 1.5mm 3mm rgba(14, 21, 34, 0.35));
 }
 .badge, .pedal-map .pin {
     display: inline-flex;
