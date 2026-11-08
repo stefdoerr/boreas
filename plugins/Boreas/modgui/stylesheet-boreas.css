@@ -84,3 +84,7 @@
    footswitch tucked to the very bottom edge (renders on the pedalboard, not here). */
 .boreas-pedal .mod-light      { position: absolute; top: 16px; left: 50%; margin-left: -7px; }
 .boreas-pedal .mod-footswitch { position: absolute; bottom: 4px; left: 50%; margin-left: -12px; }
+
+/* ICE-OUTLINE-BEGIN (written by generate_ice.py — do not edit) */
+.boreas-pedal{{{cns}}} .ice-clip { clip-path: path('M18.0 9.6L59.8 16.4L100.8 13.3L145.7 14.1L179.9 8.2L205.0 11.9L238.2 4.5L260.1 3.5L293.3 9.0L343.4 11.8L391.0 14.2L436.8 14.3L481.6 11.8L503.3 10.5L503.4 18.0L507.1 43.9L507.8 82.2L511.7 127.8L514.7 157.0L503.1 201.2L513.5 234.8L511.7 269.0L510.0 309.5L506.0 337.4L502.0 351.8L454.0 345.8L426.6 342.4L377.5 349.3L331.8 351.4L288.5 347.4L242.0 345.5L205.9 352.8L183.7 342.8L152.3 343.2L111.9 349.7L81.5 350.6L34.6 346.3L21.8 334.9L16.2 338.0L16.5 293.5L10.5 245.5L13.0 223.0L6.6 188.1L11.6 148.8L5.2 123.3L3.7 99.7L15.8 57.3L3.7 26.0L12.9 9.2Z'); }
+/* ICE-OUTLINE-END */
