@@ -346,19 +346,36 @@ CSS `background-image`, and with none the widget never initialises —
 the knobs are **invisible** AND clicking one pops **"Parameter value
 change blocked by the active addressing"** (a red herring; the
 `enabled` flag is set in the same init step that never ran). Ship a
-sprite (one is bundled at `modgui/knobs/black.png` — 65 square 128 px
-frames) and reference it with an explicit box size + `background-size`
-whose height equals the box height:
+sprite (any strip of square frames) and reference it with an explicit box
+size + `background-size` whose height equals the box height. Boreas ships a
+fully **transparent** one (`modgui/knobs/clear.png`, 65 frames of 64 px): its
+knob faces are drawn in CSS from a `--v` the modgui script sets from the port
+value (`start` event `ports` + `change` events), and the invisible film widget
+on top just handles dragging:
 ```css
-.boreas-pedal .mod-knob-image {
-    width: 64px;
-    height: 64px;
-    margin: 0 auto;
-    background-image: url(/resources/knobs/black.png{{{ns}}});
+.boreas-pedal{{{cns}}} .mod-knob-image {
+    width: 52px;
+    height: 52px;
+    background-image: url(/resources/knobs/clear.png{{{ns}}});
     background-repeat: no-repeat;
-    background-size: auto 64px;   /* == box height; do NOT omit */
+    background-size: auto 52px;   /* == box height; do NOT omit */
 }
 ```
+
+### Fonts: mod-ui forces Cooper Hewitt with `!important`
+mod-ui's `main.css` has `*{font-family:"cooper hewitt",Sans-serif !important}`,
+so a plain `font-family` in your stylesheet never applies. Bundle the fonts
+(`modgui/fonts/`, with their licence), give them plugin-unique family names in
+`@font-face`, and write every `font-family` with `!important`.
+
+### Scope every selector with `{{{cns}}}`
+mod-ui appends each loaded plugin version's stylesheet to `<head>` and keeps
+it, so a stable and a beta build on one page style each other's faces unless
+the root class and every selector carry `{{{cns}}}` (a per-URI-and-version
+suffix mod-ui renders into both the template and the stylesheet):
+`<div class="mod-pedal boreas-pedal{{{cns}}}">` and
+`.boreas-pedal{{{cns}}} .thing { … }`. Prefix global names (`@keyframes`,
+`@property`) too. `tests/test_modgui_hooks.py` checks all of this.
 
 ### `/resources/...{{{ns}}}` cache-busting
 Static modgui resources are served by MOD-UI's `EffectResource`
