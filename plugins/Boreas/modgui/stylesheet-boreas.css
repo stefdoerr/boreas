@@ -1,90 +1,424 @@
-/* Boreas pedal — custom frame (MOD-UI's default skin paints no background for a
-   custom class, so we draw our own) + correct stacking so the custom controls
-   sit above MOD's full-pedal drag-handle overlay (z-index:20). */
+/*
+ * Boreas — MOD pedal stylesheet ("ice chunks" face).
+ *
+ * Design: docs/superpowers/specs/2026-11-08-ice-chunks-modgui-design.md (the
+ * mockup next to it is the source of truth for pixel values).
+ *
+ *   - Every selector carries {{{cns}}} (mod-ui renders it per plugin URI +
+ *     version): mod-ui keeps each loaded version's stylesheet in <head>, so
+ *     without it a stable and a beta Boreas on one page restyle each other.
+ *     Global names (@keyframes, @property) are prefixed "boreas".
+ *   - font-family is always !important: mod-ui's main.css forces
+ *     *{font-family:"cooper hewitt" !important}. Fonts are bundled (fonts/, OFL)
+ *     under plugin-unique family names.
+ *   - Only transform and opacity animate, plus the --boreas-lc accent colour,
+ *     which runs on the knobs and keys only (never the whole face) so a frame
+ *     doesn't restyle everything.
+ *
+ * NOTE: the pedal size (520 x 356) must match W/H in generate_ice.py and
+ * WIDTH/HEIGHT in render_screenshot.py, and the jack offsets at the bottom.
+ */
 
-.boreas-pedal {
+@font-face {
+    font-family: "BoreasDeco";
+    font-weight: 700; font-style: normal;
+    src: url(/resources/fonts/deco-700.woff2{{{ns}}}) format("woff2");
+}
+@font-face {
+    font-family: "BoreasLato";
+    font-weight: 400; font-style: normal;
+    src: url(/resources/fonts/lato-400.woff2{{{ns}}}) format("woff2");
+}
+@font-face {
+    font-family: "BoreasLato";
+    font-weight: 900; font-style: normal;
+    src: url(/resources/fonts/lato-900.woff2{{{ns}}}) format("woff2");
+}
+
+/* The light's current colour, cycled cyan -> aurora green -> violet. */
+@property --boreas-lc { syntax: '<color>'; inherits: true; initial-value: #8fe3ff; }
+@keyframes boreas-lc { 0%, 100% { --boreas-lc: #8fe3ff; } 33% { --boreas-lc: #8dffcf; } 66% { --boreas-lc: #c2b0ff; } }
+
+/* ============================ Pedal ============================ */
+.boreas-pedal{{{cns}}},
+.boreas-pedal{{{cns}}} * {
+    box-sizing: border-box;
+    font-family: "BoreasLato", "Helvetica Neue", Helvetica, Arial, sans-serif !important;
+}
+.boreas-pedal{{{cns}}} {
     position: relative;
     width: 520px;
-    height: 324px;
-    box-sizing: border-box;
-    border-radius: 14px;
-    background:
-        radial-gradient(ellipse at 50% -10%, rgba(150, 200, 255, 0.18), transparent 60%),
-        linear-gradient(160deg, #1c2738 0%, #243349 45%, #141c29 100%);
-    box-shadow:
-        inset 0 0 0 2px rgba(140, 190, 240, 0.15),
-        inset 0 0 40px rgba(0, 0, 0, 0.5),
-        0 6px 16px rgba(0, 0, 0, 0.6);
-    color: #dce8f5;
-    font-family: "Lato", "Helvetica Neue", Helvetica, Arial, sans-serif;
+    height: 356px;
+    color: #eef8ff;
 }
 
-/* Brand + plugin name (z-index 10, the band MOD uses for these) */
-.boreas-pedal .mod-plugin-brand { position: absolute; top: 12px; left: 20px; z-index: 10; }
-.boreas-pedal .mod-plugin-brand h1 {
-    margin: 0; font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase;
-    color: rgba(180, 210, 245, 0.65); font-weight: 600;
+/* ============================ Ice + light ============================ */
+.boreas-pedal{{{cns}}} .ice-frame {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    /* follows the jagged outline (the clip is on the child) */
+    filter: drop-shadow(0 8px 12px rgba(0, 0, 0, 0.65));
 }
-.boreas-pedal .mod-plugin-name { position: absolute; top: 9px; right: 20px; z-index: 10; }
-.boreas-pedal .mod-plugin-name h1 {
-    margin: 0; font-size: 20px; letter-spacing: 0.2em; text-transform: uppercase;
-    color: #bfe0ff; font-weight: 700; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+.boreas-pedal{{{cns}}} .ice-clip {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: radial-gradient(ellipse at 50% 40%, #0b3a66, #031427 70%);
 }
-
-/* Knob grid (two rows of four) — z-index 25 lifts it above the drag-handle so
-   knobs are usable. Quarter-width cells force exactly 4 per row (4 x 25% = 100%),
-   the knob image centred in each cell gives even spacing. */
-.boreas-controls {
-    position: absolute; top: 50px; left: 20px; right: 20px; z-index: 25;
-    display: flex; flex-wrap: wrap; row-gap: 12px;
-}
-.boreas-pedal .boreas-knob { width: 25%; text-align: center; }
-/* The knob is a MOD "film" widget that reads its sprite from the CSS
-   background-image — MOD does NOT inject one for a custom pedal frame. Without
-   it the widget never initialises, so the knob is invisible AND clicking it
-   trips the "blocked by addressing" guard. Ship the sprite under modgui/knobs/
-   and size the box to one square frame; background-size height must equal the
-   box height (frames are square) so MOD-UI counts 65 frames correctly. */
-.boreas-pedal .boreas-knob .mod-knob-image {
-    width: 74px;
-    height: 74px;
-    margin: 0 auto;
-    background-image: url(/resources/knobs/black.png{{{ns}}});
-    background-repeat: no-repeat;
-    background-size: auto 74px;
-}
-.boreas-pedal .mod-knob-title {
-    display: block; margin-top: 6px; font-size: 11px; letter-spacing: 0.12em;
-    text-transform: uppercase; color: #a9c4de;
-}
-
-/* Mode dropdown + Freeze/Clear buttons — z-index 25 so clicks land on them,
-   not the drag-handle overlay. */
-.boreas-extra {
-    position: absolute; top: 270px; left: 20px; right: 20px; z-index: 25;
-    display: flex; align-items: center; justify-content: center; gap: 14px;
-}
-.boreas-mode { display: flex; align-items: center; gap: 6px; }
-.boreas-mode-label { font-size: 11px; letter-spacing: 0.12em; color: #a9c4de; text-transform: uppercase; }
-.boreas-mode-select {
-    background: #0f1722; color: #dce8f5; cursor: pointer;
-    border: 1px solid rgba(140, 190, 240, 0.3); border-radius: 4px; padding: 3px 6px; font-size: 11px;
-}
-.boreas-btn {
-    padding: 6px 16px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase;
-    color: #dce8f5; background: linear-gradient(180deg, #2a3b52, #1a2636);
-    border: 1px solid rgba(140, 190, 240, 0.3); border-radius: 5px; cursor: pointer;
-    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5);
-}
-.boreas-btn:hover  { background: linear-gradient(180deg, #33485f, #202f42); }
-.boreas-btn:active { background: #3c92d6; color: #fff; border-color: #6fb6ec; }
-
-/* Bypass light + footswitch (MOD draws these; we only position them) */
-/* Bypass light moved to the top (a power LED) so it doesn't reserve bottom space;
-   footswitch tucked to the very bottom edge (renders on the pedalboard, not here). */
-.boreas-pedal .mod-light      { position: absolute; top: 16px; left: 50%; margin-left: -7px; }
-.boreas-pedal .mod-footswitch { position: absolute; bottom: 4px; left: 50%; margin-left: -12px; }
-
 /* ICE-OUTLINE-BEGIN (written by generate_ice.py — do not edit) */
 .boreas-pedal{{{cns}}} .ice-clip { clip-path: path('M18.0 9.6L59.8 16.4L100.8 13.3L145.7 14.1L179.9 8.2L205.0 11.9L238.2 4.5L260.1 3.5L293.3 9.0L343.4 11.8L391.0 14.2L436.8 14.3L481.6 11.8L503.3 10.5L503.4 18.0L507.1 43.9L507.8 82.2L511.7 127.8L514.7 157.0L503.1 201.2L513.5 234.8L511.7 269.0L510.0 309.5L506.0 337.4L502.0 351.8L454.0 345.8L426.6 342.4L377.5 349.3L331.8 351.4L288.5 347.4L242.0 345.5L205.9 352.8L183.7 342.8L152.3 343.2L111.9 349.7L81.5 350.6L34.6 346.3L21.8 334.9L16.2 338.0L16.5 293.5L10.5 245.5L13.0 223.0L6.6 188.1L11.6 148.8L5.2 123.3L3.7 99.7L15.8 57.3L3.7 26.0L12.9 9.2Z'); }
 /* ICE-OUTLINE-END */
+.boreas-pedal{{{cns}}} .ice-shards {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 520px;
+    height: 356px;
+    display: block;
+}
+
+/* Two soft lamps drift behind the ice on slow, out-of-phase paths. */
+.boreas-pedal{{{cns}}} .ice-lamp {
+    position: absolute;
+    width: 420px;
+    height: 420px;
+    left: 50%;
+    top: 50%;
+    margin: -210px 0 0 -210px;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(245,253,255,1) 0%, rgba(150,228,255,.9) 14%, rgba(40,150,230,.55) 36%, rgba(10,70,160,0) 66%);
+    will-change: transform;
+    animation: boreas-drift1 26s ease-in-out infinite alternate;
+}
+.boreas-pedal{{{cns}}} .ice-lamp-b {
+    width: 300px;
+    height: 300px;
+    margin: -150px 0 0 -150px;
+    opacity: 0.65;
+    background: radial-gradient(circle, rgba(190,240,255,.9) 0%, rgba(70,180,240,.55) 25%, rgba(10,60,140,0) 70%);
+    animation: boreas-drift2 34s ease-in-out infinite alternate;
+}
+/* Slow colour change: green and violet layers fade over each lamp on long,
+   out-of-step cycles, so the mix keeps shifting and never quite repeats. */
+.boreas-pedal{{{cns}}} .ice-lamp::before,
+.boreas-pedal{{{cns}}} .ice-lamp::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    opacity: 0;
+    animation: boreas-tint 45s ease-in-out infinite;
+}
+.boreas-pedal{{{cns}}} .ice-lamp::before {
+    background: radial-gradient(circle, rgba(235,255,245,1) 0%, rgba(120,255,200,.9) 14%, rgba(30,200,150,.5) 36%, rgba(10,120,90,0) 66%);
+}
+.boreas-pedal{{{cns}}} .ice-lamp::after {
+    background: radial-gradient(circle, rgba(246,240,255,1) 0%, rgba(185,160,255,.9) 14%, rgba(120,90,230,.5) 36%, rgba(60,40,160,0) 66%);
+    animation-duration: 60s;
+    animation-delay: -20s;
+}
+.boreas-pedal{{{cns}}} .ice-lamp-b::before { animation-duration: 52s; animation-delay: -30s; }
+.boreas-pedal{{{cns}}} .ice-lamp-b::after  { animation-duration: 70s; animation-delay: -5s; }
+@keyframes boreas-drift1 {
+    0%   { transform: translate(-190px, -60px); }
+    33%  { transform: translate(40px, 70px); }
+    66%  { transform: translate(150px, -40px); }
+    100% { transform: translate(-30px, 40px); }
+}
+@keyframes boreas-drift2 {
+    0%   { transform: translate(170px, 80px); }
+    50%  { transform: translate(-60px, -70px); }
+    100% { transform: translate(-180px, 60px); }
+}
+@keyframes boreas-tint { 0%, 100% { opacity: 0; } 50% { opacity: 1; } }
+
+/* ============================ Header ============================ */
+.boreas-pedal{{{cns}}} .mod-plugin-brand,
+.boreas-pedal{{{cns}}} .mod-plugin-name {
+    position: absolute;
+    left: 0;
+    right: 0;
+    z-index: 10;
+    text-align: center;
+    pointer-events: none;
+}
+.boreas-pedal{{{cns}}} .mod-plugin-brand { top: 26px; }
+.boreas-pedal{{{cns}}} .mod-plugin-brand h1 {
+    margin: 0;
+    font-size: 10px;
+    line-height: 13px;
+    font-weight: 400;
+    letter-spacing: 0.4em;
+    text-transform: uppercase;
+    color: #d6f1ff;
+    text-shadow: 0 1px 3px rgba(0, 10, 25, 0.95);
+}
+.boreas-pedal{{{cns}}} .mod-plugin-name { top: 41px; }
+.boreas-pedal{{{cns}}} .mod-plugin-name h1 {
+    margin: 0;
+    font-family: "BoreasDeco", Georgia, serif !important;
+    font-size: 28px;
+    line-height: 36px;
+    font-weight: 700;
+    letter-spacing: 0.14em;
+    padding-left: 0.14em;
+    text-transform: none;
+    color: #fff;
+    text-shadow: 0 0 1px #fff, 0 0 14px rgba(150, 215, 255, 0.85), 0 2px 4px rgba(0, 15, 35, 0.95);
+}
+
+/* ============================ Snowflake bypass ============================
+   The snowflake is the bypass LIGHT (mod-ui toggles .on/.off); the footswitch
+   is a transparent hit area over the same 40x40 box. pedals.css paints
+   red-light images on .mod-light and sets .mod-footswitch{z-index:20}, hence
+   the !important overrides. */
+.boreas-pedal{{{cns}}} .mod-light,
+.boreas-pedal{{{cns}}} .mod-footswitch {
+    position: absolute;
+    left: 32px;
+    top: 28px;
+    width: 40px;
+    height: 40px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    background: none !important;
+    box-shadow: none;
+}
+.boreas-pedal{{{cns}}} .mod-light { z-index: 21; pointer-events: none; }
+.boreas-pedal{{{cns}}} .mod-footswitch { z-index: 26 !important; cursor: pointer; }
+.boreas-pedal{{{cns}}} .ice-flake {
+    display: block;
+    width: 40px;
+    height: 40px;
+    overflow: visible;
+}
+.boreas-pedal{{{cns}}} .ice-flake-glow {
+    fill: rgba(170, 225, 255, 0.35);
+    transition: opacity 0.3s;
+}
+.boreas-pedal{{{cns}}} .ice-flake-arms {
+    fill: none;
+    stroke: #fff;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    filter: drop-shadow(0 0 3px #bfe6ff) drop-shadow(0 1px 1px rgba(0, 30, 60, 0.9));
+    transition: opacity 0.3s;
+}
+.boreas-pedal{{{cns}}} .ice-flake-arms circle { fill: #fff; stroke: none; }
+.boreas-pedal{{{cns}}} .mod-light.off .ice-flake-arms { opacity: 0.35; }
+.boreas-pedal{{{cns}}} .mod-light.off .ice-flake-glow { opacity: 0; }
+
+/* ============================ Controls ============================
+   z-index 25 lifts them above mod-ui's drag-handle overlay (z 20). The body
+   itself ignores the mouse, so the pedal can be dragged from any gap; only the
+   knobs and keys catch clicks. */
+.boreas-pedal{{{cns}}} .ice-body {
+    position: absolute;
+    top: 89px;
+    left: 0;
+    right: 0;
+    z-index: 25;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    pointer-events: none;
+}
+.boreas-pedal{{{cns}}} .ice-row {
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+}
+.boreas-pedal{{{cns}}} .ice-row + .ice-row { margin-top: 10px; }
+.boreas-pedal{{{cns}}} .ice-sec {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    padding: 0 16px;
+}
+.boreas-pedal{{{cns}}} .ice-sec + .ice-sec {
+    border-left: 1px solid;
+    border-image: linear-gradient(180deg, transparent, rgba(220, 242, 255, 0.55), transparent) 1;
+}
+.boreas-pedal{{{cns}}} .ice-sec-title,
+.boreas-pedal{{{cns}}} .mod-knob-title {
+    text-transform: uppercase;
+    white-space: nowrap;
+}
+.boreas-pedal{{{cns}}} .ice-sec-title {
+    font-size: 8.5px;
+    line-height: 10px;
+    letter-spacing: 0.28em;
+    color: #cdeeff;
+    text-shadow: 0 1px 3px rgba(0, 10, 25, 0.95);
+}
+.boreas-pedal{{{cns}}} .ice-sec-knobs {
+    display: flex;
+    gap: 12px;
+}
+
+/* Knob: "light in the ice". --v (0..1) is set by script-boreas.js from the port
+   value; the ring and pointer read it. The transparent mod-knob-image on top
+   is what mod-ui's film widget drags. */
+.boreas-pedal{{{cns}}} .ice-knob {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    width: 60px;
+    margin: 0;
+    animation: boreas-lc 60s ease-in-out infinite;
+}
+.boreas-pedal{{{cns}}} .ice-dial {
+    position: relative;
+    width: 52px;
+    height: 52px;
+}
+.boreas-pedal{{{cns}}} .ice-knob-face {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    pointer-events: none;
+    background:
+        radial-gradient(circle at 38% 28%, rgba(120, 190, 240, 0.55), transparent 45%),
+        radial-gradient(circle, #123a5e 0%, #0a2238 62%, #04101e 100%);
+    box-shadow:
+        0 5px 9px rgba(0, 10, 25, 0.7),
+        inset 0 0 0 1px rgba(200, 240, 255, 0.55),
+        inset 0 -5px 8px rgba(0, 0, 0, 0.45);
+}
+.boreas-pedal{{{cns}}} .ice-knob-face::before {
+    content: "";
+    position: absolute;
+    inset: -6px;
+    border-radius: 50%;
+    background: conic-gradient(from -135deg,
+        var(--boreas-lc) 0deg calc(var(--v, 0) * 270deg),
+        rgba(200, 235, 255, 0.13) calc(var(--v, 0) * 270deg) 270deg,
+        transparent 270deg);
+    -webkit-mask: radial-gradient(circle, transparent 29px, #000 29.5px 31.5px, transparent 32px);
+    mask: radial-gradient(circle, transparent 29px, #000 29.5px 31.5px, transparent 32px);
+    filter: drop-shadow(0 0 3px var(--boreas-lc));
+}
+.boreas-pedal{{{cns}}} .ice-knob-face i {
+    position: absolute;
+    inset: 0;
+    transform: rotate(calc(-135deg + var(--v, 0) * 270deg));
+}
+.boreas-pedal{{{cns}}} .ice-knob-face i::before,
+.boreas-pedal{{{cns}}} .ice-knob-face i::after {
+    content: "";
+    position: absolute;
+    left: 50%;
+}
+.boreas-pedal{{{cns}}} .ice-knob-face i::before {
+    top: 11px;
+    width: 2px;
+    height: 10px;
+    margin-left: -1px;
+    background: linear-gradient(180deg, var(--boreas-lc), transparent);
+    opacity: 0.8;
+}
+.boreas-pedal{{{cns}}} .ice-knob-face i::after {
+    top: 5px;
+    width: 6px;
+    height: 6px;
+    margin-left: -3px;
+    border-radius: 50%;
+    background: #fff;
+    box-shadow: 0 0 6px 1px var(--boreas-lc);
+}
+.boreas-pedal{{{cns}}} .mod-knob-image {
+    position: absolute;
+    inset: 0;
+    width: 52px;
+    height: 52px;
+    border-radius: 50%;
+    background-image: url(/resources/knobs/clear.png{{{ns}}});
+    background-repeat: no-repeat;
+    background-size: auto 52px;
+    background-position: left center;
+    cursor: pointer;
+    pointer-events: auto;
+}
+.boreas-pedal{{{cns}}} .mod-knob-title {
+    display: block;
+    margin: 0;
+    font-size: 9.5px;
+    line-height: 12px;
+    letter-spacing: 0.14em;
+    color: #f2faff;
+    text-shadow: 0 1px 3px rgba(0, 10, 25, 1), 0 0 6px rgba(0, 10, 25, 0.8);
+}
+
+/* Ice keys: chipped ice slabs; lit (class .on, set by the script for a mouse
+   hold or a pressed port) they flood with the light's colour. */
+.boreas-pedal{{{cns}}} .ice-keys {
+    display: flex;
+    gap: 12px;
+    margin-top: 14px;
+}
+.boreas-pedal{{{cns}}} .ice-key {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 0;
+    padding: 8px 16px 8px 13px;
+    border: 0;
+    border-radius: 0;
+    cursor: pointer;
+    pointer-events: auto;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 900;
+    line-height: 12px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    text-shadow: 0 1px 2px rgba(0, 25, 50, 0.9);
+    background: linear-gradient(160deg, rgba(225,245,255,.5), rgba(120,190,240,.28) 45%, rgba(40,100,160,.45));
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.75), inset 0 -2px 0 rgba(0, 30, 60, 0.35);
+    clip-path: polygon(7px 0, calc(100% - 4px) 0, 100% 6px, calc(100% - 2px) calc(100% - 5px), calc(100% - 9px) 100%, 3px 100%, 0 calc(100% - 7px), 2px 5px);
+    transition: background 0.15s, box-shadow 0.15s;
+    animation: boreas-lc 60s ease-in-out infinite;
+}
+.boreas-pedal{{{cns}}} .ice-key svg {
+    width: 14px;
+    height: 14px;
+    display: block;
+    filter: drop-shadow(0 0 3px var(--boreas-lc));
+}
+.boreas-pedal{{{cns}}} .ice-key-main {
+    padding: 9px 22px 9px 18px;
+    background: linear-gradient(160deg, rgba(200,240,255,.75), rgba(70,170,235,.7) 50%, rgba(25,95,170,.8));
+}
+.boreas-pedal{{{cns}}} .ice-key:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px #e6f6ff;
+}
+.boreas-pedal{{{cns}}} .ice-key.on {
+    background: radial-gradient(ellipse at 50% 50%, #fff 0%, var(--boreas-lc) 45%, rgba(40,110,180,.85) 100%);
+    color: #03203a;
+    text-shadow: none;
+    box-shadow: inset 0 0 12px #fff;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .boreas-pedal{{{cns}}} .ice-lamp,
+    .boreas-pedal{{{cns}}} .ice-lamp::before,
+    .boreas-pedal{{{cns}}} .ice-lamp::after,
+    .boreas-pedal{{{cns}}} .ice-knob,
+    .boreas-pedal{{{cns}}} .ice-key { animation: none; }
+    .boreas-pedal{{{cns}}} .ice-flake-glow,
+    .boreas-pedal{{{cns}}} .ice-flake-arms,
+    .boreas-pedal{{{cns}}} .ice-key { transition: none; }
+}
+
+/* ============================ Audio jacks ============================
+   Re-centre vertically on the 356 px pedal; MOD's horizontal offsets stay.
+   Mono in / mono out, each jack 56 px tall: top = 356/2 - 56/2 = 150px. */
+.boreas-pedal{{{cns}}} .mod-pedal-input  { top: 150px; }
+.boreas-pedal{{{cns}}} .mod-pedal-output { top: 150px; }

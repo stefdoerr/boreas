@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """
 Render screenshot-boreas.png via headless Chromium so it matches MOD-UI's
-actual rendering of the pedal (real fonts, real knob sprite, real CSS
-gradients). Ported from the sitar repo's render_screenshot.py.
+actual rendering of the pedal (bundled fonts, baked ice, real CSS).
 
-Pipeline: resolve the Mustache tokens MOD-UI fills at runtime, point the knob
-sprite URL at a local file, drop the audio/MIDI/CV port loops (the jacks sit
-outside the frame and are cropped away), then screenshot at WIDTH x HEIGHT.
+Pipeline: resolve the Mustache tokens MOD-UI fills at runtime, point every
+/resources/ URL (fonts, ice, knob strip) at the local file, drop the
+audio/MIDI/CV port loops (the jacks sit outside the frame and are cropped
+away), then screenshot at WIDTH x HEIGHT. The page mirrors what mod-ui imposes
+(border-box, Cooper Hewitt forced with !important) so the shot shows what MOD
+shows. No plugin JS runs here, so the knob values are set to the port defaults
+by hand, and the light's animation is paused at its start for a stable shot.
 
 Run inside any Python env that has Playwright + Chromium:
     pip install playwright && playwright install chromium
@@ -23,13 +26,12 @@ from playwright.sync_api import sync_playwright
 HERE   = os.path.dirname(os.path.abspath(__file__))
 ICON   = os.path.join(HERE, "icon-boreas.html")
 STYLE  = os.path.join(HERE, "stylesheet-boreas.css")
-SPRITE = os.path.join(HERE, "knobs", "black.png")
 OUT    = os.path.join(HERE, "screenshot-boreas.png")
 
 WIDTH  = 520
-HEIGHT = 324
-# Device pixel ratio for the render. 2x keeps the same 520x324 CSS layout but
-# outputs 1040x648 — crisper on HiDPI screens and in the printed manual.
+HEIGHT = 356
+# Device pixel ratio for the render. 2x keeps the same 520x356 CSS layout but
+# outputs 1040x712 — crisper on HiDPI screens and in the printed manual.
 SCALE  = 2
 
 # Same values you put in modgui.ttl.
@@ -43,10 +45,21 @@ SUBSTITUTIONS = {
     "{{instancename}}": "boreas-render",
 }
 
+# Knob port defaults (BoreasPlugin.cpp), shown as each knob's --v.
+KNOB_DEFAULTS = {"speed": .2, "layer": 1, "gliss": 0, "tone": .4,
+                 "move_rate": .3, "move_depth": 0, "dry_vol": .5, "effect_vol": .5}
+
+
+def local(text: str) -> str:
+    """MOD serves this folder as /resources/ — point it at the local files."""
+    return (text.replace("url(/resources/", "url(file://" + HERE + "/")
+                .replace('src="/resources/', 'src="file://' + HERE + "/"))
+
 
 def render_template(html: str) -> str:
     for k, v in SUBSTITUTIONS.items():
         html = html.replace(k, v)
+    html = local(html)
     # Drop the audio/midi/cv port iteration blocks. The jacks are positioned
     # outside the pedal frame and cropped by overflow:hidden, so the screenshot
     # doesn't need them (and their Mustache loops can't render statically).
@@ -59,19 +72,18 @@ def render_template(html: str) -> str:
     return html
 
 
-def render_stylesheet(css: str, sprite_url: str) -> str:
+def render_stylesheet(css: str) -> str:
     for k, v in SUBSTITUTIONS.items():
         css = css.replace(k, v)
-    css = css.replace("/resources/knobs/black.png", sprite_url)
-    return css
+    return local(css)
 
 
 def main():
     with open(ICON,  "r", encoding="utf-8") as f: icon_html = f.read()
     with open(STYLE, "r", encoding="utf-8") as f: css       = f.read()
 
-    sprite_url = "file://" + SPRITE
-    css        = render_stylesheet(css, sprite_url)
+    css        = render_stylesheet(css)
+    knobs      = "".join(f'.ice-knob[data-knob="{k}"] {{ --v: {v}; }}' for k, v in KNOB_DEFAULTS.items())
     pedal_html = render_template(icon_html)
 
     page = f"""<!doctype html>
@@ -85,7 +97,12 @@ def main():
     background: transparent;
   }}
   .pedal-host {{ position: relative; width: {WIDTH}px; height: {HEIGHT}px; }}
+  /* mirror mod-ui: border-box page-wide, Cooper Hewitt forced on everything */
+  * {{ box-sizing: border-box; font-family: "cooper hewitt", sans-serif !important; }}
 {css}
+  /* render only: knob values the plugin JS would set, light paused at its start */
+  {knobs}
+  *, *::before, *::after {{ animation-play-state: paused !important; transition: none !important; }}
 </style></head>
 <body><div class="pedal-host">{pedal_html}</div></body></html>"""
 
@@ -103,6 +120,7 @@ def main():
             tab = context.new_page()
             tab.goto("file://" + page_path)
             tab.wait_for_load_state("networkidle")
+            tab.evaluate("() => document.fonts.ready.then(() => true)")
 
             tmp_out = os.path.join(tmp, "screenshot.png")
             tab.screenshot(path=tmp_out, omit_background=False, full_page=False)
