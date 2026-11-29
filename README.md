@@ -21,7 +21,8 @@ and every knob with pictures — the fastest way in.
 ## Install
 
 **MOD Dwarf, Duo and Duo X: install from the browser.** Connect the unit to your computer
-over USB and open **[builder.mod.audio/install/nm92yoez](http://builder.mod.audio/install/nm92yoez)** (v0.2.0). The page installs
+over USB and open the **Install on a MOD unit** link in the notes of the
+**[latest release](https://github.com/stefdoerr/boreas/releases/latest)**. The page installs
 the build for your unit. Chrome and Edge ask to access devices on your local network: allow it.
 
 Every release ships ready-to-run bundles. Grab the latest for your platform from the
@@ -42,9 +43,9 @@ cp -r boreas.lv2 ~/"Documents/MOD Desktop/lv2/"
 
 Restart MOD Desktop and the plugin shows up in the plugin store.
 
-### MOD Dwarf (hardware)
+### MOD Dwarf, Duo and Duo X (hardware)
 
-Download `boreas-vX.Y.Z-dwarf-aarch64.tar.gz`, copy `boreas.lv2/` onto the device
+Download `boreas-vX.Y.Z-dwarf-aarch64.tar.gz` (Duo X: `duox-aarch64`, Duo: `duo-armhf`), copy `boreas.lv2/` onto the device
 over the network, and restart its audio stack:
 
 ```bash

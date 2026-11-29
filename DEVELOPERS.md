@@ -43,18 +43,20 @@ make -C tests test     # build and run all DSP unit tests
 
 ## Cutting a release
 
-`make release version=x.y.z` builds the MOD / Patchstorage LV2 bundles, the Dwarf
-build, and the PDF manual, tags the commit, pushes, and creates the GitHub release.
+`make release version=x.y.z` builds the Patchstorage LV2 bundles and the PDF manual,
+tags the commit, pushes, and creates the GitHub release.
 GitHub Actions then cross-builds the desktop **VST3 / CLAP** for Linux, Windows, and
 macOS (`.github/workflows/desktop-release.yml`, via DISTRHO's `dpf-makefile-action`)
 and attaches them to the same release — macOS can't be built on a Linux machine, so
 CI is their natural home.
 
-**MOD Dwarf and Patchstorage bundles stay local.** Their cross-toolchains (the Dwarf
-image, the Patchstorage platform images) take ~30–60 min to assemble and are hard to
-cache on a fresh runner, whereas locally the images are already there and a build is
-~10 s. So one `make release` creates the release with the local bundles, and CI
-appends the desktop VST3/CLAP to it.
+**MOD unit bundles are built by CI too** (`.github/workflows/mod-release.yml`, see "MOD Cloud
+Builder" above), from prebuilt mod-plugin-builder images, so no toolchain is assembled on the
+runner. `make dwarf` stays the way to try a change on a connected Dwarf.
+
+**Patchstorage bundles stay local.** `make release` builds them **on your machine** and uploads
+them via `gh release create`: their platform images are already there and a build is ~10 s. So
+one `make release` creates the release with those bundles, and CI appends the rest to it.
 
 ## Publishing to Patchstorage
 
@@ -71,11 +73,23 @@ See [`patchstorage-build/README.md`](patchstorage-build/README.md) for prerequis
 ## MOD Cloud Builder
 
 [`mod-build/boreas.mk`](mod-build/boreas.mk) is a mod-plugin-builder recipe that
-builds the tagged release from GitHub. Upload it at
-[builder.mod.audio/buildroot](https://builder.mod.audio/buildroot) with **Create shareable,
-persistent build** ticked: the builder compiles it for every MOD unit and gives a share link that
-installs the plugin from the browser onto a unit connected over USB. `make release` bumps the
-tag in the recipe; each upload gives a new link, so update the README after a release.
+builds the tagged release from GitHub (`make release` bumps its tag). On each pushed tag,
+[`.github/workflows/mod-release.yml`](.github/workflows/mod-release.yml) uses it twice:
+
+- **units:** builds the MOD Duo, Duo X and Dwarf bundles with the prebuilt
+  `cbix/mod-plugin-builder:<platform>` images and attaches them to the release.
+- **cloud:** [`mod-build/cloud_build.py`](mod-build/cloud_build.py) sends it to the
+  [MOD Cloud Builder](https://builder.mod.audio) as a persistent build (what its upload page does)
+  and puts the returned install link, which installs the plugin from the browser onto a unit
+  connected over USB, in the release notes. The README points at the latest release's link.
+
+Both wait for the release `make release` creates. To redo an existing release, run the workflow by
+hand (Actions > mod-release > Run workflow) with its tag; with a commit or branch instead, it only
+builds, and the bundles are the run's artifacts.
+
+The Duo and Duo X images (cbix publishes `modduo`, `modduox`, `moddwarf`, not the `-new` toolchains
+the Cloud Builder uses) compile with GCC 4.9: no brace-initialising a struct whose members have
+defaults (give it a constructor). `g++ -std=gnu++11 -fsyntax-only` on the plugin's sources catches it.
 
 ## modgui notes
 
