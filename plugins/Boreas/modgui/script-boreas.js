@@ -58,6 +58,7 @@ function (event, funcs) {
                 else send(0);
             }
             el.on('mousedown touchstart', function (e) {
+                if (e.button) return; // a right-click opens a menu, it is not a press
                 e.preventDefault();
                 downAt = Date.now();
                 down = true;
