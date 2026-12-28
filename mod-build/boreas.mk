@@ -8,7 +8,7 @@
 # (builder.mod.audio/buildroot). Upload this file as is: the builder takes the
 # bundle name from the file name. `make release` bumps the tag below.
 
-BOREAS_VERSION = v0.2.0
+BOREAS_VERSION = v0.2.1
 BOREAS_SITE = https://github.com/stefdoerr/boreas.git
 BOREAS_SITE_METHOD = git
 BOREAS_GIT_SUBMODULES = y
